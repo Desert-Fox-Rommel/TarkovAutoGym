@@ -6,7 +6,7 @@ A small **Rust** Windows app that completes the Escape from Tarkov hideout gym Q
 >
 > - **Automation may violate Escape from Tarkov's rules.** This project contains no anti-cheat evasion, stealth, input humanization/randomization, process hiding, obfuscation, or detection bypass. **Detection and ban risk exist.** You use it at your own risk. It is not undetectable and not "ban safe".
 > - **A failed rep can break your character's limb.** Before any live test, have a splint ready and confirm the normal QTE is visible: a **separate target border plus the shrinking outline** (see [If the gym looks broken](#if-the-gym-looks-broken)).
-> - **Not verified in a live gym set on the current 1.4 client.** The v1.3 hardening build passes unit and simulation tests, and earlier footage replay validated the dim-outline fix on 1.0.2 footage, but live timing and outline detection on your exact game version, resolution, refresh rate, and upscaling/overlay setup remain unconfirmed.
+> - **Live-tested on Tarkov 1.4.0.0.49581 (PvP S), 2560×1440, on 2026-12-29:** one full set completed with **15/15 green** clicks, 0 red, 0 unconfirmed. Other resolutions, refresh rates, upscaling/overlay setups, and future game updates remain unverified. A failed rep can still break a limb, and automation may still violate the game's rules.
 > - The app is **screen-reading only** and **never connects to the network**. Administrator rights are requested only because Windows otherwise silently blocks synthetic mouse input from a lower-privilege process to an elevated game window.
 
 It is **screen-reading only**:
@@ -149,6 +149,20 @@ The app is meant to be predictable and hard to misfire. It is **not** an anti-ch
 
 ## What is verified
 
+### Live test — 2026-12-29
+
+One full gym set was played live on **Tarkov 1.4.0.0.49581 (PvP S)** with a **2560×1440** game client, UAC elevation, and `--save-frames` enabled. The local log (`gymauto-20261229-021703-13416.log`) records:
+
+- `session_end reason=completed clicks=15 hits=15 misses=0 unconfirmed=0` — **15/15 green**, 0 red, 0 unconfirmed;
+- 15 `click_planned` and 15 `click_sent` events, no refusals, no lost/late fallbacks, no `result_unconfirmed`;
+- the initial 22 ms lead auto-calibrated from the first result onward and settled at **6.035 ms** effective lead;
+- click wake lateness was +0.2 to +0.3 ms on the steady clicks, +4.08 ms on the first click (still green), and under +1 ms on the last two;
+- the 16 QTE-region frames were queued, the session ended as `completed`, and the app shut down cleanly.
+
+This confirms one set on that client, resolution, and game version. It does not prove behaviour at other resolutions, refresh rates, FSR/DLSS/overlay configurations, or after future Tarkov updates.
+
+### Automated tests
+
 `cargo test --locked --offline` passes **38 tests**:
 
 - existing screen-reading and timing logic: band/threshold extraction with sub-pixel centres, including 1-pixel-wide and **dim translucent** outlines; white/green/red result classification; 2D QTE locator at 720p, 1080p, 1440p and 2160p in both hexagon orientations; full 15-rep simulations at simulated 60–240 Hz with input latency and frame-quantised feedback; 15/15 synthetic runs at 1440p @ 144 Hz (and other resolution/refresh combinations), including the dim-outline scenario; tracker diagnostics events; tracker finishing after 15 reps;
@@ -158,11 +172,11 @@ The app is meant to be predictable and hard to misfire. It is **not** an anti-ch
 - logger: text+PNG writing, retention (25 logs / 6 frame folders, unrelated files untouched), 48-frame cap, label sanitization, and `--no-logs` creating no files;
 - settings: clamping, rejecting NaN/inf/garbage, rejecting oversized files and text, ignoring any `armed=` key.
 
-**Still not verified:** a live gym session on the current 1.4 client. Earlier work replayed real gym footage from Tarkov 1.0.2 and an older reference demo through the tracker: with the dim-outline fix the tracker acquired the target and scheduled a click just before the reference gameplay's green feedback, while the old strict threshold missed the dim outer outline. Full recorded-video replay is not equivalent to a live test: the recorded feedback was triggered by the original player, not by this app's synthetic click.
+**Not live-verified:** other resolutions, refresh rates, upscaling/overlay configurations, and future game updates. Earlier work replayed real gym footage from Tarkov 1.0.2 and an older reference demo through the tracker: with the dim-outline fix the tracker acquired the target and scheduled a click just before the reference gameplay's green feedback, while the old strict threshold missed the dim outer outline. Full recorded-video replay is not equivalent to a live test: the recorded feedback was triggered by the original player, not by this app's synthetic click.
 
-The dim-outline fix (v1.1) was made after a real user attempt failed. A frame-by-frame review of Tarkov footage showed that the **shrinking outer hexagon is much dimmer than the inner target border** (often only 108–145 on an 8-bit brightness scale in a 360p capture), so the previous absolute-white filter (peak ≥ 158) could skip it. Line detection now uses separate, looser brightness/contrast thresholds while target detection stays strict. v1.1 also added self-elevation and cursor parking; v1.2 added diagnostics logging, optional QTE frame capture, and bug-report support. v1.3 adds the security and false-positive hardening described above.
+The dim-outline fix was made after an earlier live attempt failed. A frame-by-frame review of Tarkov footage showed that the **shrinking outer hexagon is much dimmer than the inner target border** (often only 108–145 on an 8-bit brightness scale in a 360p capture), so the previous absolute-white filter (peak ≥ 158) could skip it. Line detection now uses separate, looser brightness/contrast thresholds while target detection stays strict. The same development line added self-elevation, cursor parking, local diagnostics logging, optional QTE frame capture, and bug-report support. This **v0.1.0** public release adds the security and false-positive hardening described above (pre-release development builds used internal 1.x version numbers).
 
-If the first real attempt on 1.4 fails, inspect the newest log (and optionally `--save-frames` images) before changing timing: `target_acquired` present but no `click_planned` points at the outer-outline detection; `click_refused` points at a foreground/button-state issue; `result_unconfirmed` or a visible ring outside/inside the target points at timing.
+If an attempt fails, inspect the newest log (and optionally `--save-frames` images) before changing timing: `target_acquired` present but no `click_planned` points at the outer-outline detection; `click_refused` points at a foreground/button-state issue; `result_unconfirmed` or a visible ring outside/inside the target points at timing.
 
 ### If the gym looks broken
 

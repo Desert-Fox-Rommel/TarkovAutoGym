@@ -30,6 +30,6 @@ opt-level = 3
 lto = "thin"
 codegen-units = 1
 strip = true
-# Unwind (not abort) so MouseHold / SafeClicker Drop guards always run and
-# release the synthetic left mouse button if a worker panic occurs mid-click.
+# Unwind (not abort) so SafeClicker's Drop guard always runs and releases the
+# synthetic left mouse button if a worker panic occurs mid-click.
 panic = "unwind"
